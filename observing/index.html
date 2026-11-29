@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What I’ve Observed</title>
+<style id="st">
+/* ---- Match your site here: change these variables ---- */
+:root{--font:Georgia,"Times New Roman",serif;--bg:#fbfaf7;--fg:#1d2330;--mut:#6b7385;--card:#fff;--line:#dcdfe6;--acc:#3a5bd9;--shade:rgba(120,120,130,.28);--ses:rgba(58,91,217,.22);--forb:rgba(160,90,170,.22);--r:12px;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--fg:#e6e8ee;--mut:#9aa1b2;--card:#1b1f29;--line:#2c3240;--acc:#8ea6ff;--shade:rgba(0,0,0,.45);--ses:rgba(142,166,255,.25);--forb:rgba(190,120,200,.25);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151c;--fg:#e6e8ee;--mut:#9aa1b2;--card:#1b1f29;--line:#2c3240;--acc:#8ea6ff;--shade:rgba(0,0,0,.45);--ses:rgba(142,166,255,.25);--forb:rgba(190,120,200,.25);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font)}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:24px;margin:0 0 2px}p.sub{margin:0 0 14px;color:var(--mut)}
+nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+nav button,.btn{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+nav button.on,.btn.pri{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}
+label.ck{flex-direction:row;align-items:center;gap:5px;font-size:13px;color:var(--fg)}
+input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+input[type=number]{width:84px}input[type=date]{width:150px}
+canvas{width:100%;display:block}#cv{height:420px}#sky{height:380px}#dome{aspect-ratio:1;max-width:640px;margin:0 auto;touch-action:none;cursor:grab;background:#0a1230;border-radius:50%}#ftip{position:fixed;z-index:9;pointer-events:none;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px}.chips i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:normal;font-size:12px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}.stats b{font-size:22px;display:block}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px}
+.obs{color:#2e9d5b}.msg{color:var(--mut);font-size:13px}.hide{display:none}
+</style></head><body><main>
+<p style="font-size:14px"><a href="../index.html">← Back to site</a></p><header id="hd"><h1>What I’ve Observed</h1><p class="sub">An observing log, sky map, and night planner. Started in 2026; still backlogging objects. </p></header>
+<nav><button id="t3" class="on">Night planner</button><button id="t1">Sky map</button><button id="t4">All-sky dome</button><button id="t2">Observation log</button></nav>
+<div class="card hide" id="bar"><span id="barmsg">You have unpublished changes.</span> <button class="btn pri" id="pub">Publish changes</button></div>
+
+<section id="p1" class="hide">
+ <div class="card"><canvas id="sky"></canvas><div class="chips" id="skyleg"></div><div id="tip" class="msg">Filled dots are observed, hollow are planned. Dashed lines: ecliptic (amber) and galactic plane (grey). Hover for names.</div></div>
+</section>
+
+<section id="p2" class="hide">
+ <div class="card"><div class="stats" id="stats" data-r></div>
+  <div class="row"><label>Search<input id="q" placeholder="name or notes"></label>
+   <label>Type<select id="fk"><option value="">All</option></select></label>
+   <label>Status<select id="fs"><option value="">All</option><option>planned</option><option>observed</option></select></label></div></div>
+ <div class="card"><div class="scroll"><table id="log" data-r></table></div></div>
+ <div class="card hide" id="edit"><b>Add an object</b>
+  <div class="row" style="margin-top:8px">
+   <label>Name<input id="n_name"></label><label>RA (h:m:s)<input id="n_ra" placeholder="05:34:32"></label>
+   <label>Dec (d:m:s)<input id="n_dec" placeholder="+22:00:52"></label><label>Type<input id="n_kind" placeholder="Hot O"></label>
+   <label>Status<select id="n_stat"><option>planned</option><option>observed</option></select></label>
+   <label>Date<input type="date" id="n_date"></label><label>Object type<select id="n_type"><option>galaxy</option><option>nebula</option><option>cluster</option><option>star</option><option>planet</option><option>other</option></select></label><label>Observed from<input id="n_site" placeholder="Site"></label><label>Photo (yes or link)<input id="n_photo" style="width:120px"></label><label>Notes<input id="n_notes" style="width:200px"></label>
+   <button class="btn pri" id="add">Add</button></div>
+  <div class="row" style="margin-top:12px"><label>Import CSV (name, ra, dec, …, type in column 6)<input type="file" id="csv" accept=".csv,text/csv"></label></div></div>
+</section>
+
+<section id="p3">
+ <div class="card"><div class="row">
+  <label>Date (UTC)<input type="date" id="date" value="2026-11-04"></label>
+  <label>From (UTC h)<input type="number" id="h0" value="0" step="0.5"></label><label>to<input type="number" id="h1" value="4" step="0.5"></label>
+  <label>Session start<input type="number" id="s0" value="2" step="0.25"></label><label>Session end<input type="number" id="s1" value="3.5" step="0.25"></label>
+  <label>Min alt<input type="number" id="amin" value="30"></label><label>Max alt<input type="number" id="amax" value="80"></label>
+  <label>Lat<input type="number" id="lat" value="43.65323" step="0.01"></label><label>Lon<input type="number" id="lon" value="-79.38318" step="0.01"></label>
+  <label>Local tz<input id="tz" value="America/Toronto" style="width:140px"></label>
+  <label class="ck"><input type="checkbox" id="inclPlan">My planned targets</label><label class="ck"><input type="checkbox" id="inclObs">My observed objects</label></div>
+  <div class="row" id="bodies" style="margin-top:10px" data-r></div><div class="row" style="margin-top:10px"><label>Add your own target<input id="c_name" placeholder="Name"></label><label>RA (h:m:s)<input id="c_ra" placeholder="05:34:32" style="width:100px"></label><label>Dec (d:m:s)<input id="c_dec" placeholder="+22:00:52" style="width:100px"></label><button class="btn pri" id="c_add">Add</button><label>…or pick from my log<select id="c_pick" data-r></select></label></div><div class="chips" id="custom" data-r></div></div>
+ <div class="card"><canvas id="cv"></canvas><div class="chips" id="legend" data-r></div>
+  <p class="msg" id="moonmsg"></p>
+  <p class="msg">Grey = Sun above −18°. Blue = session. Purple = outside altitude limits. Hover a curve for details.</p></div>
+ <div class="card"><b>Observable during session</b><div class="scroll"><table id="vis" data-r></table></div></div>
+</section>
+
+<section id="p4" class="hide"><div class="card"><div class="row"><label>Time (UTC)<input type="datetime-local" id="d_time"></label><button class="btn" id="d_ses">Session start</button><button class="btn" id="d_now">Now</button><button class="btn" id="d_zen">Look at zenith</button><button class="btn" id="d_np">North pole</button><button class="btn" id="d_sp">South pole</button><label>Field of view<input type="range" id="d_fov" min="40" max="180" value="180"></label><label class="ck"><input type="checkbox" id="d_const" checked>Constellations</label><label class="ck"><input type="checkbox" id="d_bod" checked>Sun, Moon &amp; planets</label></div></div><div class="card"><canvas id="dome"></canvas><div class="chips" id="domeleg" data-r></div><p class="msg">Drag to rotate the sky. At 180° the whole sky fits in the circle (the rim is the point opposite the centre). Hover anything for details; objects below the horizon at the chosen time are dimmed.</p><p class="msg">Stars: XHIP (Anderson &amp; Francis 2012). Constellation lines and names: IAU data as compiled in <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a> by Olaf Frohn (BSD 3-Clause license). See <a href="data/NOTICE.txt">credits</a>.</p></div></section>
+<div id="ftip" class="hide" data-r></div>
+<script type="application/json" id="data">[]</script>
+<script id="app">
+const KC={"Other":"#6495ed","Hot O":"#a0206a","Hot B":"#800000","Hot A":"#cc5500","Inter F":"#daa520","Inter G":"#02ab6b","Inter K":"#0a5f38","Cool M":"#2a6a9a"};
+const BC={moon:'#8a93a6',mercury:'#9a8f86',venus:'#e0b84a',mars:'#d9462b',jupiter:'#c8935a',saturn:'#b89e5c',uranus:'#3fb5bb',neptune:'#3f5fd6'};
+const $=id=>document.getElementById(id),D2R=Math.PI/180,kc=k=>KC[k]||KC.Other;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let objs=JSON.parse($('data').textContent),canEdit=false,dirty=false;
+// ---------- astronomy ----------
+const jd=t=>t/864e5+2440587.5;
+function parseAng(s,h){s=String(s).trim();const n=/^-/.test(s),p=s.replace(/[hdms°'"]/g,' ').replace(/[:,]/g,' ').trim().split(/\s+/).map(Number);if(!p.length||p.some(isNaN))return NaN;const v=Math.abs(p[0])+(p[1]||0)/60+(p[2]||0)/3600;return(n?-v:v)*(h?15:1)}
+function altOf(ra,dec,t,lat,lon){const T=jd(t)-2451545,H=(280.46061837+360.98564736629*T+lon-ra)*D2R,la=lat*D2R,d=dec*D2R;return Math.asin(Math.sin(la)*Math.sin(d)+Math.cos(la)*Math.cos(d)*Math.cos(H))/D2R}
+const EL={earth:[1.00000261,.00000562,.01671123,-.00004392,-.00001531,-.01294668,100.46457166,35999.37244981,102.93768193,.32327364,0,0],
+mercury:[.38709927,.00000037,.20563593,.00001906,7.00497902,-.00594749,252.2503235,149472.67411175,77.45779628,.16047689,48.33076593,-.12534081],
+venus:[.72333566,.0000039,.00677672,-.00004107,3.39467605,-.0007889,181.9790995,58517.81538729,131.60246718,.00268329,76.67984255,-.27769418],
+mars:[1.52371034,.00001847,.0933941,.00007882,1.84969142,-.00813131,-4.55343205,19140.30268499,-23.94362959,.44441088,49.55953891,-.29257343],
+jupiter:[5.202887,-.00011607,.04838624,-.00013253,1.30439695,-.00183714,34.39644051,3034.74612775,14.72847983,.21252668,100.47390909,.20469106],
+saturn:[9.53667594,-.0012506,.05386179,-.00050991,2.48599187,.00193609,49.95424423,1222.49362201,92.59887831,-.41897216,113.66242448,-.28867794],
+uranus:[19.18916464,-.00196176,.04725744,-.00004397,.77263783,-.00242939,313.23810451,428.48202785,170.9542763,.40805281,74.01692503,.04240589],
+neptune:[30.06992276,.00026291,.00859048,.00005105,1.77004347,.00035372,-55.12002969,218.45945325,44.96476227,-.32241464,131.78422574,-.00508664]};
+function helio(e,T){const[a0,a1,e0,e1,i0,i1,l0,l1,w0,w1,o0,o1]=e,a=a0+a1*T,ec=e0+e1*T,I=(i0+i1*T)*D2R,w=w0+w1*T,O=(o0+o1*T)*D2R,om=(w-(o0+o1*T))*D2R,M=(((l0+l1*T)-w)%360)*D2R;let E=M;for(let k=0;k<8;k++)E-=(E-ec*Math.sin(E)-M)/(1-ec*Math.cos(E));
+const x=a*(Math.cos(E)-ec),y=a*Math.sqrt(1-ec*ec)*Math.sin(E),c=Math.cos,s=Math.sin;
+return[(c(om)*c(O)-s(om)*s(O)*c(I))*x+(-s(om)*c(O)-c(om)*s(O)*c(I))*y,(c(om)*s(O)+s(om)*c(O)*c(I))*x+(-s(om)*s(O)+c(om)*c(O)*c(I))*y,s(om)*s(I)*x+c(om)*s(I)*y]}
+const OB=23.43928*D2R;
+function eq(x,y,z){const Y=y*Math.cos(OB)-z*Math.sin(OB),Z=y*Math.sin(OB)+z*Math.cos(OB);return[(Math.atan2(Y,x)/D2R+360)%360,Math.atan2(Z,Math.hypot(x,Y))/D2R]}
+function bodyRaDec(n,t){const T=(jd(t)-2451545)/36525,e=helio(EL.earth,T);
+ if(n==='sun')return eq(-e[0],-e[1],-e[2]);
+ if(n==='moon'){const r=x=>x*D2R,s=Math.sin,c=Math.cos,
+  lam=218.32+481267.881*T+6.29*s(r(135+477198.87*T))-1.27*s(r(259.3-413335.36*T))+.66*s(r(235.7+890534.22*T))+.21*s(r(269.9+954397.74*T))-.19*s(r(357.5+35999.05*T))-.11*s(r(186.5+966404.03*T)),
+  bet=5.13*s(r(93.3+483202.02*T))+.28*s(r(228.2+960400.89*T))-.28*s(r(318.3+6003.15*T))-.17*s(r(217.6-407332.21*T)),
+  par=.9508+.0518*c(r(135+477198.87*T))+.0095*c(r(259.3-413335.36*T))+.0078*c(r(235.7+890534.22*T))+.0028*c(r(269.9+954397.74*T));
+  return eq(c(r(bet))*c(r(lam)),c(r(bet))*s(r(lam)),s(r(bet))).concat(par)}
+ const p=helio(EL[n],T);return eq(p[0]-e[0],p[1]-e[1],p[2]-e[2])}
+function bAlt(n,t,lat,lon){const[r,d,par]=bodyRaDec(n,t);let a=altOf(r,d,t,lat,lon);if(par)a-=par*Math.cos(a*D2R);return a}
+const sep=(a1,d1,a2,d2)=>Math.acos(Math.min(1,Math.max(-1,Math.sin(d1*D2R)*Math.sin(d2*D2R)+Math.cos(d1*D2R)*Math.cos(d2*D2R)*Math.cos((a1-a2)*D2R))))/D2R;
+const illum=t=>{const m=bodyRaDec('moon',t),s=bodyRaDec('sun',t);return(1-Math.cos(sep(m[0],m[1],s[0],s[1])*D2R))/2};
+// ---------- shared ----------
+const fmtTz=(t,tz,o)=>{try{return new Intl.DateTimeFormat('en-CA',Object.assign({timeZone:tz},o)).format(t)}catch(e){return'?'}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
+function setup(cv){const d=window.devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;const g=cv.getContext('2d');g.scale(d,d);g.font='12px Georgia,serif';return[g,cv.clientWidth,cv.clientHeight]}
+// ---------- sky map ----------
+let pts=[];
+function drawSky(){
+ const[g,W,H]=setup($('sky')),L=40,R=12,T=14,B=30,pw=W-L-R,ph=H-T-B,mut=css('--mut'),line=css('--line');
+ const X=ra=>L+(360-ra)/360*pw,Y=d=>T+ph*(90-d)/180;
+ g.strokeStyle=line;g.fillStyle=mut;g.lineWidth=1;g.textAlign='center';
+ for(let h=0;h<=24;h+=2){const x=X(h*15);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillText(h+'h',x,T+ph+15)}
+ g.textAlign='right';for(let d=-90;d<=90;d+=30){g.beginPath();g.moveTo(L,Y(d));g.lineTo(L+pw,Y(d));g.stroke();g.fillText(d+'°',L-5,Y(d)+4)}
+ const path=(f,col)=>{g.strokeStyle=col;g.setLineDash([5,4]);g.beginPath();let px=null;for(let i=0;i<=360;i+=2){const[r,d]=f(i),x=X(r),y=Y(d);if(px===null||Math.abs(x-px)>pw/2)g.moveTo(x,y);else g.lineTo(x,y);px=x}g.stroke();g.setLineDash([])};
+ path(i=>[i,Math.atan(Math.tan(OB)*Math.sin(i*D2R))/D2R],'#d99a1e');
+ path(l=>{const p=27.12825*D2R,a=192.85948,b=l*D2R,lc=(122.93192-l)*D2R,dd=Math.asin(Math.cos(p)*Math.cos(lc)*0+Math.cos(p)*Math.cos(lc));/*b=0*/const dec=Math.asin(Math.cos(p)*Math.cos(lc)),ra=a+Math.atan2(Math.sin(lc),-Math.sin(p)*Math.cos(lc))/D2R;return[(ra+720)%360,dec/D2R]},'#8a93a6');
+ pts=[];const kinds=new Set();
+ objs.forEach(o=>{if(!isFinite(o.raD))return;const x=X(o.raD),y=Y(o.decD),c=tcol(o);kinds.add(tkey(o));pts.push([x,y,o]);
+  g.beginPath();g.arc(x,y,5,0,7);if(o.status==='observed'){g.fillStyle=c;g.fill()}else{g.strokeStyle=c;g.lineWidth=1.6;g.stroke()}});
+ $('skyleg').innerHTML=[...kinds].map(k=>`<span><i style="background:${tkc(k)}"></i>${esc(k)}</span>`).join('')||'<span class="msg">No objects yet.</span>'}
+$('sky').onmousemove=e=>{const r=$('sky').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=144;pts.forEach(p=>{const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=p[2]}});
+ $('tip').textContent=b?`${b.name} — ${b.kind||'Other'} · ${b.status}${b.date?' · '+b.date:''}${b.notes?' · '+b.notes:''}`:'Filled dots are observed, hollow are planned. Dashed lines: ecliptic (amber) and galactic plane (grey). Hover for names.'};
+// ---------- log ----------
+function renderLog(){
+ const q=$('q').value.toLowerCase(),fk=$('fk').value,fs=$('fs').value,kinds=[...new Set(objs.map(tkey))].sort();
+ $('fk').innerHTML='<option value="">All</option>'+kinds.map(k=>`<option${k===fk?' selected':''}>${esc(k)}</option>`).join('');
+ const ob=objs.filter(o=>o.status==='observed');
+ $('stats').innerHTML=`<div><b>${ob.length}</b>observed</div><div><b>${objs.length-ob.length}</b>planned</div><div><b>${new Set(ob.map(tkey)).size}</b>types seen</div><div><b>${new Set(ob.map(o=>o.date).filter(Boolean)).size}</b>nights</div>`;
+ const list=objs.filter(o=>(!fk||tkey(o)===fk)&&(!fs||o.status===fs)&&(!q||(o.name+' '+(o.notes||'')).toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||a.name.localeCompare(b.name));
+ $('log').innerHTML='<tr><th>Name<th>Type<th>Class<th>RA<th>Dec<th>Status<th>Date<th>Site<th>Photo<th>Notes'+(canEdit?'<th>':'')+'</tr>'+list.map(o=>`<tr><td>${esc(o.name)}<td><span class="tag" style="border-color:${tcol(o)}">${esc(o.type||'')}</span><td>${esc(o.kind||'')}<td>${esc(o.ra)}<td>${esc(o.dec)}<td class="${o.status==='observed'?'obs':''}">${esc(o.status)}<td>${esc(o.date||'')}<td>${esc(o.site||'')}<td>${photoCell(o)}<td>${esc(o.notes||'')}`+(canEdit?`<td><button class="btn" data-a="tog" data-i="${esc(o.id)}">${o.status==='observed'?'Unmark':'Mark observed'}</button> <button class="btn" data-a="del" data-i="${esc(o.id)}">✕</button>`:'')+'</tr>').join('')||'<tr><td colspan=8 class="msg">No objects yet.'}
+function touch(){dirty=true;$('bar').classList.remove('hide');renderLog();drawSky();if(!$('p3').classList.contains('hide'))drawPlan()}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'obj';
+function addObj(o){const raD=parseAng(o.ra,true),decD=parseAng(o.dec,false);if(!isFinite(raD)||!isFinite(decD)){alert('Couldn’t read RA/Dec for '+o.name);return false}
+ const id=slug(o.name),n=Object.assign({id,raD,decD,kind:'',status:'planned',date:'',notes:''},o);const i=objs.findIndex(x=>x.id===id);if(i>=0)objs[i]=n;else objs.push(n);return true}
+$('add').onclick=()=>{const n=$('n_name').value.trim();if(!n)return;if(addObj({name:n,ra:$('n_ra').value,dec:$('n_dec').value,kind:$('n_kind').value,status:$('n_stat').value,date:$('n_date').value,notes:$('n_notes').value,type:$('n_type').value,site:$('n_site').value,photo:$('n_photo').value})){['n_name','n_ra','n_dec','n_notes'].forEach(i=>$(i).value='');touch()}};
+$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;let n=0;const rows=(await f.text()).split(/\r?\n/).map(r=>r.split(',').map(c=>c.trim())).filter(r=>r.length>2&&r[0]);if(!rows.length)return;const hd=isFinite(parseAng(rows[0][1],true))?null:rows.shift().map(h=>h.toLowerCase());rows.forEach(r=>{const o=hd?Object.fromEntries(hd.map((h,i)=>[h,r[i]||''])):{name:r[0],ra:r[1],dec:r[2],kind:r[5]};if(isFinite(parseAng(o.ra,true))&&addObj({name:o.name,ra:o.ra,dec:o.dec,kind:o.kind||'',type:o.type||'',site:o.site||'',photo:o.photo||'',date:o.date||'',notes:o.notes||'',status:o.status||(o.date?'observed':'planned')}))n++});alert('Imported '+n+' objects. Publish to save.');touch()};
+$('log').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=objs.findIndex(x=>x.id===b.dataset.i);if(i<0)return;
+ if(b.dataset.a==='del'){if(!confirm('Delete '+objs[i].name+'?'))return;objs.splice(i,1)}else{const o=objs[i];o.status=o.status==='observed'?'planned':'observed';o.date=o.status==='observed'?new Date().toISOString().slice(0,10):''}touch()};
+['q','fk','fs'].forEach(i=>$(i).oninput=renderLog);
+// ---------- planner ----------
+$('bodies').innerHTML=Object.keys(BC).map(b=>`<label class="ck"><input type="checkbox" data-b="${b}"${b==='moon'||b==='saturn'?' checked':''}><span style="color:${BC[b]}">●</span>${b[0].toUpperCase()+b.slice(1)}</label>`).join('');
+const P=()=>({lat:+$('lat').value,lon:+$('lon').value,t0:Date.parse($('date').value+'T00:00:00Z'),h0:+$('h0').value,h1:+$('h1').value,s0:+$('s0').value,s1:+$('s1').value,amin:+$('amin').value,amax:+$('amax').value,tz:$('tz').value||'UTC'});
+let custom=[],curves=[],geo=null;const tg=()=>objs.filter(o=>isFinite(o.raD)&&(($('inclPlan').checked&&o.status!=='observed')||($('inclObs').checked&&o.status==='observed'))).concat(custom),sel=()=>[...document.querySelectorAll('[data-b]')].filter(c=>c.checked).map(c=>c.dataset.b);
+function drawPlan(){
+ const p=P(),[g,W,H]=setup($('cv')),fg=css('--fg'),mut=css('--mut'),line=css('--line'),L=48,R=14,T=40,B=40,pw=W-L-R,ph=H-T-B,ta=p.t0+p.h0*36e5,tb=p.t0+p.h1*36e5;
+ if(!(tb>ta)||isNaN(ta))return;const X=t=>L+(t-ta)/(tb-ta)*pw,Y=a=>T+ph*(1-a/90),step=Math.max(6e4,(tb-ta)/400);
+ g.fillStyle=css('--shade');for(let t=ta;t<tb;t+=step){const[r,d]=bodyRaDec('sun',t);if(altOf(r,d,t,p.lat,p.lon)>-18)g.fillRect(X(t),T,X(Math.min(t+step,tb))-X(t)+1,ph)}
+ const sa=p.t0+p.s0*36e5,sb=p.t0+p.s1*36e5;g.fillStyle=css('--ses');g.fillRect(X(Math.max(sa,ta)),T,Math.max(0,X(Math.min(sb,tb))-X(Math.max(sa,ta))),ph);
+ g.fillStyle=css('--forb');g.fillRect(L,Y(p.amin),pw,Y(0)-Y(p.amin));g.fillRect(L,T,pw,Y(p.amax)-T);
+ g.strokeStyle=line;g.fillStyle=mut;g.textAlign='center';g.lineWidth=1;
+ for(let t=Math.ceil(ta/36e5)*36e5;t<=tb;t+=36e5){const x=X(t);g.beginPath();g.moveTo(x,T);g.lineTo(x,T+ph);g.stroke();g.fillText(fmtTz(t,'UTC',{hour:'2-digit',hourCycle:'h23'}),x,T+ph+15);g.fillText(fmtTz(t,p.tz,{hour:'2-digit',hourCycle:'h23'}),x,T-8)}
+ g.textAlign='right';for(let a=0;a<=90;a+=15){g.beginPath();g.moveTo(L,Y(a));g.lineTo(L+pw,Y(a));g.stroke();g.fillText(a,L-6,Y(a)+4)}
+ g.fillStyle=fg;g.textAlign='center';g.fillText('UTC',L+pw/2,H-6);g.fillText('Local ('+p.tz+')',L+pw/2,13);g.save();g.translate(12,T+ph/2);g.rotate(-Math.PI/2);g.fillText('Altitude (degrees)',0,0);g.restore();
+ curves=[];geo={L,T,pw,ph,ta,tb,p};const lg=[],cur=(f,c,w,nm)=>{curves.push({f,nm});g.strokeStyle=c;g.lineWidth=w;g.beginPath();let f1=1;for(let t=ta;t<=tb;t+=step){const x=X(t),y=Y(Math.max(f(t),-5));f1?(g.moveTo(x,y),f1=0):g.lineTo(x,y)}g.stroke()};
+ tg().forEach(o=>{const c=o.col||tcol(o);cur(t=>altOf(o.raD,o.decD,t,p.lat,p.lon),c,1.6,o.name);lg.push([o.name+(o.kind&&!o.col?' ('+o.kind+')':''),c])});
+ sel().forEach(b=>{cur(t=>bAlt(b,t,p.lat,p.lon),BC[b],2.4,b[0].toUpperCase()+b.slice(1));lg.push([b[0].toUpperCase()+b.slice(1),BC[b]])});
+ $('legend').innerHTML=lg.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
+ const mi=illum(sa),mm=bodyRaDec('moon',sa);$('moonmsg').textContent=`Moon at session start: ${(mi*100).toFixed(0)}% illuminated, altitude ${bAlt('moon',sa,p.lat,p.lon).toFixed(0)}°.`;
+ const rows=[],chk=(n,f,ra,dec)=>{let a=null,z=null,a0=0;for(let t=sa;t<=sb;t+=6e4){const v=f(t);if(v>p.amin&&v<p.amax){if(a===null){a=t;a0=v}z=t}}if(a!==null)rows.push([n,a,z,a0,ra==null?'':sep(ra,dec,mm[0],mm[1]).toFixed(0)+'°'])};
+ tg().forEach(o=>chk(o.name,t=>altOf(o.raD,o.decD,t,p.lat,p.lon),o.raD,o.decD));
+ sel().forEach(b=>chk(b[0].toUpperCase()+b.slice(1),t=>bAlt(b,t,p.lat,p.lon)));
+ const hm=t=>fmtTz(t,'UTC',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ $('vis').innerHTML='<tr><th>Object<th>First (UTC)<th>Last (UTC)<th>Alt at first<th>Moon sep</tr>'+(rows.map(r=>`<tr><td>${esc(r[0])}<td>${hm(r[1])}<td>${hm(r[2])}<td>${r[3].toFixed(1)}°<td>${r[4]}</tr>`).join('')||'<tr><td colspan=5 class="msg">Nothing observable in this window.')}
+document.querySelectorAll('#p3 input').forEach(i=>i.oninput=drawPlan);
+// ---------- tabs / publish ----------
+function tab(n){[1,2,3,4].forEach(i=>{$('p'+i).classList.toggle('hide',i!==n);$('t'+i).classList.toggle('on',i===n)});if(n===1)drawSky();if(n===3)drawPlan();if(n===4){if(!dinit){zen();dinit=1}drawDome()}}
+[1,2,3,4].forEach(i=>$('t'+i).onclick=()=>tab(i));
+addEventListener('resize',()=>{drawSky();if(!$('p3').classList.contains('hide'))drawPlan()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{drawSky();drawPlan()});
+$('pub').onclick=async()=>{try{const art=await claude.use('artifact');if(!art){alert('Publishing isn’t available here.');return}
+ const c=document.documentElement.cloneNode(true);
+ c.querySelectorAll('script:not(#app):not(#data)').forEach(e=>e.remove());
+ c.querySelectorAll('head > :not(meta[charset]):not(meta[name=viewport]):not(title):not(#st)').forEach(e=>e.remove());
+ c.querySelectorAll('[data-r],#skyleg').forEach(e=>e.innerHTML='');
+ c.querySelectorAll('canvas').forEach(e=>{e.removeAttribute('width');e.removeAttribute('height');e.removeAttribute('style')});
+ c.querySelector('#data').textContent=JSON.stringify(objs).replace(/</g,'\\u003c');
+ const set=(i,k)=>c.querySelector('#'+i).className=k;set('p3','');['p1','p2','p4'].forEach(i=>set(i,'hide'));set('edit','card hide');set('bar','card hide');set('ftip','hide');c.querySelector('#ftip').removeAttribute('style');set('t3','on');['t1','t2','t4'].forEach(i=>set(i,''));set('hd','');
+ c.querySelector('#hd').removeAttribute('style');
+ $('pub').disabled=true;$('barmsg').textContent='Publishing…';await art.publish('<!DOCTYPE html>\n'+c.outerHTML)}catch(e){$('pub').disabled=false;$('barmsg').textContent='Couldn’t publish ('+(e&&e.code||'error')+'). Try again.'}};
+// ---------- tooltip, custom targets, dome ----------
+const tipEl=$('ftip'),showTip=(e,h)=>{tipEl.innerHTML=h;tipEl.classList.remove('hide');tipEl.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tipEl.style.top=(e.clientY+14)+'px'},hideTip=()=>tipEl.classList.add('hide');
+const hasImg=o=>o.photo&&(/[.]/.test(o.photo)||/^https?:/i.test(o.photo)),photoSrc=q=>/^(https?:|[.]{0,2}\/)/i.test(q)?q:'../photos/'+q,photoCell=o=>hasImg(o)?`<a href='${esc(photoSrc(o.photo))}' target='_blank' rel='noopener'>📷</a>`:(o.photo&&!/^no/i.test(o.photo)?'📷':'');
+const objHtml=(o,alt)=>`<b>${esc(o.name)}</b>${o.type?' · '+esc(o.type):''}${o.kind?' ('+esc(o.kind)+')':''}<br>${esc(o.status)}${o.date?' · '+esc(o.date):''}<br>RA ${esc(o.ra)} · Dec ${esc(o.dec)}<br>📍 ${esc(o.site||'site not recorded')}<br>📷 ${hasImg(o)?`<img src='${esc(photoSrc(o.photo))}' alt='' style='display:block;width:100%;max-width:220px;border-radius:4px;margin-top:4px'>`:(o.photo&&!/^no/i.test(o.photo)?'photo available':'no photo yet')}${o.notes?'<br>📝 '+esc(o.notes):''}${alt==null?'':'<br>altitude '+alt.toFixed(0)+'° at chosen time'+(alt<0?' (below horizon)':'')}`;
+$('sky').onmousemove=e=>{const r=$('sky').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=144;pts.forEach(p=>{const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;b=p[2]}});b?showTip(e,objHtml(b)):hideTip()};$('sky').onmouseleave=hideTip;
+$('cv').onmousemove=e=>{const r=$('cv').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(!geo||x<geo.L||x>geo.L+geo.pw){hideTip();return}const t=geo.ta+(x-geo.L)/geo.pw*(geo.tb-geo.ta),hm={hour:'2-digit',minute:'2-digit',hourCycle:'h23'};let b=null,bd=12;curves.forEach(c=>{const d=Math.abs(geo.T+geo.ph*(1-c.f(t)/90)-y);if(d<bd){bd=d;b=c}});b?showTip(e,`<b>${esc(b.nm)}</b><br>${fmtTz(t,'UTC',hm)} UTC · ${fmtTz(t,geo.p.tz,hm)} local<br>altitude ${b.f(t).toFixed(1)}°`):hideTip()};$('cv').onmouseleave=hideTip;
+const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#008080','#9a6324','#808000'];
+function renderCustom(){$('custom').innerHTML=custom.map((o,i)=>`<span class='tag' style='border-color:${o.col}'>${esc(o.name)} <a href='#' data-x='${i}' style='color:var(--mut)'>✕</a></span>`).join('')||'<span class="msg">Add a target by name, RA and Dec to plot it.</span>';$('c_pick').innerHTML='<option value="">Choose…</option>'+objs.map(o=>`<option value='${esc(o.id)}'>${esc(o.name)}</option>`).join('')}
+function addCustom(o){if(!isFinite(o.raD)||!isFinite(o.decD)){alert('Couldn’t read that RA/Dec');return}custom=custom.filter(c=>c.name!==o.name).concat([{name:o.name,raD:o.raD,decD:o.decD,col:PAL[custom.length%PAL.length],status:'planned'}]);renderCustom();drawPlan()}
+$('c_add').onclick=()=>addCustom({name:$('c_name').value.trim()||'Custom target',raD:parseAng($('c_ra').value,true),decD:parseAng($('c_dec').value,false)});
+$('c_pick').onchange=e=>{const o=objs.find(x=>x.id===e.target.value);if(o)addCustom(o);e.target.value=''};
+$('custom').onclick=e=>{const a=e.target.closest('[data-x]');if(a){e.preventDefault();custom.splice(+a.dataset.x,1);renderCustom();drawPlan()}};
+const TC=[['galaxy','#ffd54a'],['nebula','#ff6b9d'],['cluster','#5cd6ff'],['star','#ff9f43'],['planet','#6bff8a'],['other','#c3a6ff']],tkey=o=>{const t=(o.type||'').toLowerCase();return(TC.find(x=>t.includes(x[0].slice(0,4)))||TC[5])[0]},tcol=o=>TC.find(x=>x[0]===tkey(o))[1],tkc=k=>TC.find(x=>x[0]===k)[1];
+let dv={a:0,d:90},dinit=0,drag=null,dpts=[],SKY=null;const dc=$('dome'),bvc=b=>b<0?'#aac7ff':b<.4?'#f2f5ff':b<.8?'#fff4d6':b<1.2?'#ffd9a0':'#ffb27a';
+try{fetch('data/sky.json').then(r=>r.ok?r.json():Promise.reject()).then(j=>{SKY=j;if(!$('p4').classList.contains('hide'))drawDome()}).catch(()=>{})}catch(e){}
+const lstOf=(t,lon)=>((280.46061837+360.98564736629*(jd(t)-2451545)+lon)%360+360)%360,dT=()=>Date.parse($('d_time').value+':00Z');
+function zen(){const p=P(),t=dT();dv={a:lstOf(isNaN(t)?Date.now():t,p.lon),d:p.lat}}
+function drawDome(){const[g,W]=setup(dc),R=W/2-6,fov=+$('d_fov').value,t=dT(),p=P();if(isNaN(t))return;const lst=lstOf(t,p.lon),d0=dv.d*D2R,fr=fov*D2R;
+ const pr=(ra,dec)=>{const a=(ra-dv.a)*D2R,d=dec*D2R,cc=Math.sin(d0)*Math.sin(d)+Math.cos(d0)*Math.cos(d)*Math.cos(a),c=Math.acos(Math.max(-1,Math.min(1,cc))),x=Math.cos(d)*Math.sin(a),y=Math.cos(d0)*Math.sin(d)-Math.sin(d0)*Math.cos(d)*Math.cos(a),s=Math.hypot(x,y)||1,k=c/fr*R/s;return[W/2-x*k,W/2-y*k,c/D2R]};
+ g.save();g.beginPath();g.arc(W/2,W/2,R+3,0,7);g.clip();g.fillStyle='#0a1230';g.fillRect(0,0,W,W);
+ const curve=(pts,col,dash)=>{g.strokeStyle=col;g.setLineDash(dash||[]);g.lineWidth=1.2;g.beginPath();let pen=0,lx=0,ly=0;pts.forEach(([ra,dec])=>{const q=pr(ra,dec);if(q[2]>fov){pen=0;return}if(pen&&Math.hypot(q[0]-lx,q[1]-ly)>R*.6)pen=0;pen?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);pen=1;lx=q[0];ly=q[1]});g.stroke();g.setLineDash([])};
+ const ring=[];for(let i=0;i<=360;i+=3)ring.push(i);
+ curve(ring.map(i=>[i,0]),'rgba(255,255,255,.25)',[4,4]);curve(ring.map(i=>[i,Math.atan(Math.tan(OB)*Math.sin(i*D2R))/D2R]),'rgba(217,154,30,.65)',[4,4]);
+ curve(ring.map(A=>{const a=A*D2R,la=p.lat*D2R;return[lst-Math.atan2(-Math.sin(a),-Math.sin(la)*Math.cos(a))/D2R,Math.asin(Math.cos(la)*Math.cos(a))/D2R]}),'#ff8a65');
+
+ const sp=[];
+ if(SKY){const con=$('d_const').checked;
+  if(con)SKY.lines.forEach(pl=>curve(pl,'rgba(150,185,255,.45)'));
+  SKY.stars.forEach(s=>{const q=pr(s[0],s[1]);if(q[2]>fov)return;g.fillStyle=bvc(s[3]);g.beginPath();g.arc(q[0],q[1],Math.max(.5,3.6-.5*s[2]),0,7);g.fill()});
+  if(con&&fov<=140){g.font='italic 11px Georgia,serif';g.textAlign='center';g.fillStyle='rgba(190,205,240,.6)';SKY.names.forEach(n=>{const q=pr(n[2],n[3]);if(q[2]<fov-5)g.fillText(n[1],q[0],q[1])})}}
+ dpts=[];const lab=fov<=100;g.font='11px Georgia,serif';g.textAlign='left';
+ objs.forEach(o=>{if(!isFinite(o.raD))return;const q=pr(o.raD,o.decD);if(q[2]>fov)return;const alt=altOf(o.raD,o.decD,t,p.lat,p.lon),c=tcol(o);g.globalAlpha=alt<0?.4:1;g.beginPath();g.arc(q[0],q[1],6,0,7);g.lineWidth=2;g.strokeStyle=c;g.stroke();if(o.status==='observed'){g.beginPath();g.arc(q[0],q[1],3.2,0,7);g.fillStyle=c;g.fill()}if(lab){g.fillStyle=c;g.fillText(o.name,q[0]+9,q[1]+4)}g.globalAlpha=1;dpts.push({x:q[0],y:q[1],o,alt})});
+ if($('d_bod').checked)['sun','moon','mercury','venus','mars','jupiter','saturn','uranus','neptune'].forEach(b=>{const[ra,dec]=bodyRaDec(b,t),q=pr(ra,dec);if(q[2]>fov)return;const alt=bAlt(b,t,p.lat,p.lon),c=b==='sun'?'#ffe066':BC[b],nm=b[0].toUpperCase()+b.slice(1);g.globalAlpha=alt<0?.45:1;g.fillStyle=c;g.beginPath();g.moveTo(q[0],q[1]-6);g.lineTo(q[0]+6,q[1]);g.lineTo(q[0],q[1]+6);g.lineTo(q[0]-6,q[1]);g.fill();g.fillText(nm,q[0]+9,q[1]+4);g.globalAlpha=1;dpts.push({x:q[0],y:q[1],nm,alt})});
+ dpts=dpts.concat(sp);g.restore();g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1.5;g.beginPath();g.arc(W/2,W/2,R+3,0,7);g.stroke();
+ $('domeleg').innerHTML=TC.map(x=>`<span><i style='background:${x[1]}'></i>${x[0]}</span>`).join('')+'<span class="msg">ring + dot = observed, ring = planned, orange line = horizon</span>'}
+function dhover(e){const r=dc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=150;dpts.forEach(q=>{const d=(q.x-x)**2+(q.y-y)**2;if(d<bd){bd=d;b=q}});b?showTip(e,b.o?objHtml(b.o,b.alt):`<b>${esc(b.nm)}</b><br>altitude ${b.alt.toFixed(0)}° at chosen time`):hideTip()}
+dc.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};dc.setPointerCapture(e.pointerId);dc.style.cursor='grabbing';hideTip()};
+dc.onpointermove=e=>{if(!drag){dhover(e);return}const k=(+$('d_fov').value)/(dc.clientWidth/2-6),dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};dv.a=((dv.a+dx*k/Math.max(.2,Math.cos(dv.d*D2R)))%360+360)%360;dv.d=Math.max(-90,Math.min(90,dv.d+dy*k));drawDome()};
+dc.onpointerup=dc.onpointercancel=()=>{drag=null;dc.style.cursor=''};dc.onmouseleave=hideTip;
+$('d_now').onclick=()=>{$('d_time').value=new Date().toISOString().slice(0,16);drawDome()};
+$('d_ses').onclick=()=>{const p=P();$('d_time').value=new Date(p.t0+p.s0*36e5).toISOString().slice(0,16);drawDome()};
+$('d_zen').onclick=()=>{zen();drawDome()};$('d_np').onclick=()=>{dv={a:0,d:90};drawDome()};$('d_sp').onclick=()=>{dv={a:0,d:-90};drawDome()};
+['d_time','d_fov','d_const','d_bod'].forEach(i=>$(i).oninput=drawDome);
+{const p=P();$('d_time').value=new Date(p.t0+p.s0*36e5).toISOString().slice(0,16)}
+addEventListener('resize',()=>{if(!$('p4').classList.contains('hide'))drawDome()});
+const _t=touch;touch=()=>{_t();renderCustom();if(!$('p4').classList.contains('hide'))drawDome()};
+// ---------- start ----------
+if(location.hash==='#embed')$('hd').classList.add('hide');
+setTimeout(()=>{renderCustom();drawPlan()},0);
+renderLog();drawSky();
+(async()=>{try{const u=await claude.use('user');canEdit=!!(u&&u.canEdit());$('edit').classList.toggle('hide',!canEdit);renderLog()}catch(e){}})();
+</script><script>
+function parseCSV(t){const rows=[];let r=[],f='',q=0;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=0}else f+=c}else if(c==='"')q=1;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}if(f!==''||r.length){r.push(f);rows.push(r)}return rows.map(x=>x.map(c=>c.trim())).filter(x=>x.some(c=>c))}
+fetch('observations.csv',{cache:'no-cache'}).then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+ const rows=parseCSV(t.replace(/^\uFEFF/,''));if(!rows.length)return;
+ const hd=isFinite(parseAng(rows[0][1],true))?null:rows.shift().map(h=>h.toLowerCase().replace(/^class$/,'kind')),out=[];
+ rows.forEach(r=>{const o=hd?Object.fromEntries(hd.map((h,i)=>[h,r[i]||''])):{name:r[0],ra:r[1],dec:r[2],kind:r[5]};
+  const raD=parseAng(o.ra,true),decD=parseAng(o.dec,false);if(!isFinite(raD)||!isFinite(decD)){console.warn('Skipped (no valid RA/Dec):',o.name);return}
+  out.push({id:slug(o.name||'obj'),name:o.name,ra:o.ra,dec:o.dec,raD,decD,kind:o.kind||'',type:o.type||'',site:o.site||'',photo:o.photo||'',date:o.date||'',notes:o.notes||'',status:o.status||(o.date?'observed':'planned')})});
+ objs=out;renderLog();drawSky();renderCustom();drawPlan()}).catch(()=>{});
+</script></main></body></html>

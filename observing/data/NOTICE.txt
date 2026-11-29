@@ -1,0 +1,7 @@
+sky.json contains star positions, constellation lines and constellation names, converted to a compact format from data files distributed with d3-celestial by Olaf Frohn (https://github.com/ofrohn/d3-celestial), released under the BSD 3-Clause license (see LICENSE-d3-celestial.txt in this folder).
+
+Original data sources named by d3-celestial:
+- Stars (to magnitude 6): XHIP, An Extended Hipparcos Compilation; Anderson, E. and Francis, C. (2012), VizieR catalogue V/137D.
+- Constellation lines and names: IAU constellation data (https://www.iau.org/public/themes/constellations/), with name positions and some line modifications by Olaf Frohn.
+
+This credit does not imply endorsement by the authors or contributors.
